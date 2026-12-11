@@ -18,7 +18,8 @@ status / practice, PASS when the music F1 heard by the simulated microphone >= `
 | `src/models/piano_hand.py` | Arm per hand: its 22 actuators as joints (deg / mm), palm pose; refused during a run |
 | `src/pianist/audio.py` | The judge: strikes -> synthesized piano audio -> NMF transcription -> mir_eval-style note F1 |
 | `src/pianist/practice.py` | Learning by ear: random attempt 0, then per-note aim re-sampled for notes the mic heard wrong |
-| `src/pianist/live.py` | The one shared `PianistTest` per process; all MuJoCo work on one thread; latest JPEG with the PASS/FAIL badge and practice chart (`overlay`) |
+| `src/pianist/live.py` | The one shared `PianistTest` per process; all MuJoCo work on one thread; latest JPEG: during reset/run the `story` frames, during practice the PASS/FAIL badge and chart (`overlay`) |
+| `src/pianist/story.py` | piano-cam as a short presentation of one run (title cards, heard notes on a staff, green/red check, F1 verdict); `PIANO_STORY=0` turns it off |
 | `src/pianist/task.py` | `PianistTest`: reset (song, player, robot variant), run (step loop, realtime pacing), result |
 | `src/pianist/sim.py` | `PianoSim` (plain MuJoCo: substeps, key activation, colouring, fingertips, strike detection) and `key_metrics` |
 | `src/pianist/players.py` | `rl` (action replay), `scripted` (fingering -> IK, optional per-note `aim`), `random`, `idle` |

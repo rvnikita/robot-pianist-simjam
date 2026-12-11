@@ -31,3 +31,7 @@
 ## 2026-12-11 — Hands as arm components
 **Decision:** each Shadow hand is an `rdk:component:arm` whose joints are its 22 actuators; no kinematics; runs drive actuators in-process.
 **Why:** Viam has no hand API, viam-labs:mujoco-sim arms need one position actuator per joint in one chain (the fingers' last two joints share a tendon actuator). Per-step gRPC at 20 Hz would add jitter the open-loop RL rollout can't absorb.
+
+## 2026-12-11 — piano-cam tells each run as a short presentation
+**Decision:** On `run`, piano-cam shows 2.6 s of title cards, then the hands with the strikes the mic hears on a staff, then the staff checked green/red and the F1 verdict (style of the demo video). Practice keeps the old overlay.
+**Why:** Judges mostly press reset and run; the plain badge read as "a few seconds of piano and PASS". A 60 s run was ruled out (judge timeouts, repeated runs); the Viam app has no audio, so the story is visual only. `run` returns after about 11 s instead of 8.

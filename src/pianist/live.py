@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from PIL import Image, ImageDraw, ImageFont
 
+from . import story
 from .task import PianistTest
 
 EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="mujoco")
@@ -24,6 +25,7 @@ BUSY = threading.Event()  # set while a run or practice holds the MuJoCo thread
 _renderers: dict = {}
 CAMERA = os.environ.get("PIANO_CAMERA", "piano/closeup")
 W, H = 960, 540
+STORY = os.environ.get("PIANO_STORY", "1") != "0"   # piano-cam tells each run as a short presentation
 
 
 def _font(size):
@@ -91,7 +93,10 @@ def _render_now() -> bytes:
     except Exception as e:  # no OpenGL (e.g. a headless Linux box without EGL)
         img = Image.new("RGB", (W, H), (20, 20, 20))
         ImageDraw.Draw(img).text((20, 20), f"render unavailable: {e}", fill=(255, 255, 255))
-    overlay(img)
+    if TEST.practice_info is None and STORY:
+        img = story.compose(img, TEST)
+    else:
+        overlay(img)
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=85)
     return buf.getvalue()
@@ -119,7 +124,15 @@ def _run(realtime: bool, render_every: int) -> dict:
 
     BUSY.set()
     try:
+        story.MARKS.clear()
+        if realtime and STORY and TEST.state == "ready":
+            story.MARKS["run_start"] = t0 = time.time()
+            while time.time() - t0 < story.INTRO_S:   # title cards
+                _publish()
+                time.sleep(0.05)
+        story.MARKS["play_start"] = time.time()
         res = TEST.run(realtime=realtime, on_step=on_step)
+        story.MARKS["done"] = time.time()
         _publish()
     finally:
         BUSY.clear()
@@ -153,6 +166,7 @@ async def practice(song: str = "twinkle", attempts: int = 12, seed: int = 1, wat
 
 
 async def reset(**kw) -> dict:
+    story.MARKS.clear()
     out = await call(TEST.reset, **kw)
     await call(_publish)
     return out
