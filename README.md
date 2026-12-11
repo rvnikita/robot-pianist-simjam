@@ -1,8 +1,8 @@
 # Robot Pianist: two robot hands learn Twinkle Twinkle, judged by ear
 
-[![Robot Pianist video: click to watch with sound](docs/img/preview.gif)](https://youtu.be/DtYwQbH9_dk)
+[![Robot Pianist video: click to watch with sound](docs/img/preview.gif)](https://youtu.be/rADC4Wi0Jek)
 
-**▶ Video (80 s, sound on): [youtu.be/DtYwQbH9_dk](https://youtu.be/DtYwQbH9_dk)** (also in the repo: [docs/robot_pianist_demo.mp4](docs/robot_pianist_demo.mp4))
+**▶ Video (79 s, sound on): [youtu.be/rADC4Wi0Jek](https://youtu.be/rADC4Wi0Jek)** (also in the repo: [docs/robot_pianist_demo.mp4](docs/robot_pianist_demo.mp4))
 
 Two Shadow Dexterous Hands (44 motors) sit at an 88-key MuJoCo piano. `run` plays a song once and
 a simulated microphone listens: the piano sounds only when a key is struck fast enough, the audio
@@ -11,7 +11,9 @@ music F1 >= 0.6** (pitch right, onset within 100 ms); piano-cam shows a big gree
 `practice` shows the hands learn the song from random flailing to PASS, with the microphone as the
 only feedback.
 
-![How the test judges: the mic hears the piano, writes down the notes, checks them against the score](docs/img/judged-by-ear.jpg)
+![Two Shadow hands, 88 keys, MuJoCo simulation](docs/img/two-hands.jpg)
+
+![The microphone hears the piano and writes down the notes it heard](docs/img/score.jpg)
 
 - Simulator: MuJoCo on a laptop (runs inside the module, no GPU; tested on an Apple-silicon Mac)
 - Module: [`hackathons:robot-pianist`](https://app.viam.com/module/hackathons/robot-pianist)
@@ -32,6 +34,8 @@ only feedback.
 
 Send these to the `simjam-test` service (its DoCommand box):
 
+![simjam-test DoCommand: {"command": "run"}](docs/img/run-command.jpg)
+
 | Command | Returns |
 | --- | --- |
 | `{"command": "reset"}` | `{"reset": true, ...}`: hands at rest, keys up, song and player loaded |
@@ -39,7 +43,7 @@ Send these to the `simjam-test` service (its DoCommand box):
 | `{"command": "status"}` | The last `run` result, plus state and progress |
 | `{"command": "practice", "attempts": 12}` | Learns the song by ear (about 60 s; `"watch": "none"` 40 s): F1 per attempt, the first PASS attempt |
 
-![PASS is music F1 of 0.6 or more; anything less is FAIL](docs/img/pass-fail-rule.jpg)
+![PASS is music F1 of 0.6 or more; below is FAIL](docs/img/pass-fail-rule.jpg)
 
 `run` plays the configured song with the configured player (default: twinkle, `rl`), records
 what the piano sounded like, transcribes it and scores it (see [`src/pianist/task.py`](src/pianist/task.py)).
@@ -48,7 +52,7 @@ Metrics include `music_f1`, `music_precision`, `music_recall`, `notes_heard`, `n
 `onset_error_ms`, `silent_presses` (keys pressed too slowly to sound), RoboPianist's per-step key
 metrics (`key_f1`, ...), `sim_seconds` and `run_time_s`.
 
-![The same RL policy passes (F1 0.85) and fails once 10% noise is added to its motor commands (F1 0.40)](docs/img/rl-vs-noise.jpg)
+![The RL policy passes (0.848, 28 of 34 notes); with 10% action noise it fails (0.400, 15 of 34)](docs/img/rl-vs-noise.jpg)
 
 Try other runs with `reset` options (`song`, `player`, `noise`, `seed`):
 
@@ -65,7 +69,7 @@ Try other runs with `reset` options (`song`, `player`, `noise`, `seed`):
 Songs: `twinkle`, `twinkle_simple`, `c_major_scale`, `d_major_scale`, `chords`, `nocturne` (the `rl`
 player only knows `twinkle`).
 
-![Attempt 0: random motor commands, FAIL, F1 0.02](docs/img/attempt0-fail.jpg)
+![Attempt 0: random motor commands, FAIL, F1 0.017](docs/img/attempt0-fail.jpg)
 
 **Practice.** Attempt 0 knows nothing: smooth random motor commands. From attempt 1 the hands read
 the score (key, finger, timing) and reach with inverse kinematics, but each note's aim gets a
@@ -75,7 +79,7 @@ each attempt. With the default seed: F1 0.02 -> 0.24 -> 0.33 -> 0.42 -> 0.55 -> 
 attempt 5)** ... 0.70. Options: `song`, `attempts`, `seed`, `watch` (`some`: attempts 0, 1 and the
 last in real time; `all`; `none`).
 
-![Attempt 5: first PASS, F1 0.66; the chart shows F1 per attempt against the 0.6 line](docs/img/practice-pass.jpg)
+![Attempt 5: first PASS, F1 0.658; the curve shows F1 per attempt against the 0.6 line](docs/img/attempt5-pass.jpg)
 
 Is the climb really from the feedback? Part of it is the narrowing range, so we ran the same
 practice with the microphone ignored (every note re-aimed each time). Average F1 at attempt 5 over
