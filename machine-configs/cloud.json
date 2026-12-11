@@ -1,0 +1,33 @@
+{
+  "modules": [
+    {
+      "type": "registry",
+      "name": "hackathons_robot-pianist",
+      "module_id": "hackathons:robot-pianist",
+      "version": "0.0.1"
+    }
+  ],
+  "components": [
+    {
+      "name": "piano-cam",
+      "api": "rdk:component:camera",
+      "model": "hackathons:robot-pianist:piano-cam",
+      "attributes": {}
+    }
+  ],
+  "services": [
+    {
+      "name": "simjam-test",
+      "api": "rdk:service:generic",
+      "model": "hackathons:robot-pianist:simjam-test",
+      "attributes": {
+        "song": "twinkle",
+        "player": "rl",
+        "pass_f1": 0.6
+      }
+    }
+  ],
+  "network": {
+    "bind_address": "localhost:8082"
+  }
+}

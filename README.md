@@ -19,7 +19,8 @@ green when pressed on time and red when they're wrong.
 
 - Simulator: MuJoCo, run inside this module (no GPU; Apple-silicon Mac or Linux)
 - Module: [`hackathons:robot-pianist`](https://app.viam.com/module/hackathons/robot-pianist)
-- Video: `docs/` (see the submission for the recording link)
+- Video (38 s, with the notes the hands actually pressed): [docs/robot_pianist_demo.mp4](docs/robot_pianist_demo.mp4): RL PASS, RL + noise FAIL, scripted PASS, idle FAIL
+- Machine (Sim Jam location): `robot-pianist`, config in `machine-configs/cloud.json`
 
 Why it's useful: dexterous hands are the hard end of manipulation, and "did it press the right
 keys at the right time" is an exact, cheap, automatic score. Swap in your own player (a policy,
@@ -55,8 +56,8 @@ PASS: rl played twinkle with key-press F1 0.89 (need >= 0.6), 34/34 notes hit
   f1=0.888, notes_hit=34, notes_total=34, precision=0.923, recall=0.916, ...
 ```
 
-On a machine in the Viam app, add the `hackathons:robot-pianist` module with the service and
-camera below, then run `scripts/demo.py --address <machine>.viam.cloud` with `VIAM_API_KEY` and
+On a machine in the Viam app, paste `machine-configs/cloud.json` as its config (or add the
+`hackathons:robot-pianist` module with the service and camera below), then run `scripts/demo.py --address <machine>.viam.cloud` with `VIAM_API_KEY` and
 `VIAM_API_KEY_ID` set. Open `piano-cam` on the CONTROL tab to watch it play.
 
 ## The service and the camera
