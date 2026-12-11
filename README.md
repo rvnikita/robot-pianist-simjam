@@ -10,7 +10,7 @@ only feedback.
 - Simulator: MuJoCo on a laptop (runs inside the module, no GPU; tested on an Apple-silicon Mac)
 - Module: [`hackathons:robot-pianist`](https://app.viam.com/module/hackathons/robot-pianist)
 - Team: rvnikita
-- Video (103 s, with sound): [docs/robot_pianist_demo.mp4](docs/robot_pianist_demo.mp4)
+- Video (80 s, with sound): [docs/robot_pianist_demo.mp4](docs/robot_pianist_demo.mp4)
 
 ![piano-cam during practice: attempt 5 is the first PASS, F1 0.66; the chart shows F1 per attempt against the 0.6 pass line](docs/img/piano-cam.jpg)
 

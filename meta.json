@@ -10,7 +10,7 @@
       "api": "rdk:service:generic",
       "model": "hackathons:robot-pianist:simjam-test",
       "markdown_link": "README.md",
-      "short_description": "reset / run / status: robot hands play a song, PASS or FAIL on key-press F1."
+      "short_description": "reset / run / status: robot hands play a song, PASS or FAIL by ear (music F1 >= 0.6)."
     },
     {
       "api": "rdk:component:camera",
