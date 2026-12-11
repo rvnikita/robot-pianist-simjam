@@ -1,6 +1,6 @@
 # Robot Pianist: two robot hands learn Twinkle Twinkle, judged by ear
 
-[![Robot Pianist video: click to watch with sound](docs/img/preview.gif)](https://youtu.be/rADC4Wi0Jek)
+[![Robot Pianist video: click to watch with sound](docs/img/highlights.gif)](https://youtu.be/rADC4Wi0Jek)
 
 **▶ Video (79 s, sound on): [youtu.be/rADC4Wi0Jek](https://youtu.be/rADC4Wi0Jek)** (also in the repo: [docs/robot_pianist_demo.mp4](docs/robot_pianist_demo.mp4))
 
