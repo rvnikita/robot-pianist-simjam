@@ -1,8 +1,8 @@
 # Robot Pianist: two robot hands learn Twinkle Twinkle, judged by ear
 
-[![Watch the 80-second video (sound on)](docs/img/video-poster.jpg)](https://github.com/rvnikita/robot-pianist-simjam/blob/main/docs/robot_pianist_demo.mp4)
+[![Robot Pianist video: click to watch with sound](docs/img/preview.gif)](https://youtu.be/DtYwQbH9_dk)
 
-**Video (80 s, sound on):** [docs/robot_pianist_demo.mp4](https://github.com/rvnikita/robot-pianist-simjam/blob/main/docs/robot_pianist_demo.mp4)
+**▶ Video (80 s, sound on): [youtu.be/DtYwQbH9_dk](https://youtu.be/DtYwQbH9_dk)** (also in the repo: [docs/robot_pianist_demo.mp4](docs/robot_pianist_demo.mp4))
 
 Two Shadow Dexterous Hands (44 motors) sit at an 88-key MuJoCo piano. `run` plays a song once and
 a simulated microphone listens: the piano sounds only when a key is struck fast enough, the audio
@@ -39,6 +39,8 @@ Send these to the `simjam-test` service (its DoCommand box):
 | `{"command": "status"}` | The last `run` result, plus state and progress |
 | `{"command": "practice", "attempts": 12}` | Learns the song by ear (about 60 s; `"watch": "none"` 40 s): F1 per attempt, the first PASS attempt |
 
+![PASS is music F1 of 0.6 or more; anything less is FAIL](docs/img/pass-fail-rule.jpg)
+
 `run` plays the configured song with the configured player (default: twinkle, `rl`), records
 what the piano sounded like, transcribes it and scores it (see [`src/pianist/task.py`](src/pianist/task.py)).
 Example summary: `PASS: rl played twinkle: heard 28/34 notes right, 4 wrong, music F1 0.85 (need >= 0.6)`.
@@ -62,6 +64,8 @@ Try other runs with `reset` options (`song`, `player`, `noise`, `seed`):
 
 Songs: `twinkle`, `twinkle_simple`, `c_major_scale`, `d_major_scale`, `chords`, `nocturne` (the `rl`
 player only knows `twinkle`).
+
+![Attempt 0: random motor commands, FAIL, F1 0.02](docs/img/attempt0-fail.jpg)
 
 **Practice.** Attempt 0 knows nothing: smooth random motor commands. From attempt 1 the hands read
 the score (key, finger, timing) and reach with inverse kinematics, but each note's aim gets a
