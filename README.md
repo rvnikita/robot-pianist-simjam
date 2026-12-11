@@ -1,5 +1,9 @@
 # Robot Pianist: two robot hands learn Twinkle Twinkle, judged by ear
 
+[![Watch the 80-second video (sound on)](docs/img/video-poster.jpg)](https://github.com/rvnikita/robot-pianist-simjam/blob/main/docs/robot_pianist_demo.mp4)
+
+**Video (80 s, sound on):** [docs/robot_pianist_demo.mp4](https://github.com/rvnikita/robot-pianist-simjam/blob/main/docs/robot_pianist_demo.mp4)
+
 Two Shadow Dexterous Hands (44 motors) sit at an 88-key MuJoCo piano. `run` plays a song once and
 a simulated microphone listens: the piano sounds only when a key is struck fast enough, the audio
 is transcribed back into notes, and the notes are compared with the score. **A passing run has
@@ -7,12 +11,11 @@ music F1 >= 0.6** (pitch right, onset within 100 ms); piano-cam shows a big gree
 `practice` shows the hands learn the song from random flailing to PASS, with the microphone as the
 only feedback.
 
+![How the test judges: the mic hears the piano, writes down the notes, checks them against the score](docs/img/judged-by-ear.jpg)
+
 - Simulator: MuJoCo on a laptop (runs inside the module, no GPU; tested on an Apple-silicon Mac)
 - Module: [`hackathons:robot-pianist`](https://app.viam.com/module/hackathons/robot-pianist)
-- Team: rvnikita
-- Video (80 s, with sound): [docs/robot_pianist_demo.mp4](docs/robot_pianist_demo.mp4)
-
-![piano-cam during practice: attempt 5 is the first PASS, F1 0.66; the chart shows F1 per attempt against the 0.6 pass line](docs/img/piano-cam.jpg)
+- Team: Robot Pianist
 
 ## Run it
 
@@ -22,6 +25,8 @@ only feedback.
 3. The module installs itself: on first start it makes a venv with `mujoco`, `numpy`, `Pillow` and
    `viam-sdk` (about 1 minute). Wait for `piano-cam` to show the hands in the CONTROL tab.
 4. Open `piano-cam` (CONTROL tab) and the 3D tab (`piano-world`) to watch.
+
+![piano-cam in the CONTROL tab: keys turn green when right, red when wrong; big PASS/FAIL and the practice chart](docs/img/piano-cam.jpg)
 
 ## Run the task
 
@@ -40,6 +45,8 @@ Example summary: `PASS: rl played twinkle: heard 28/34 notes right, 4 wrong, mus
 Metrics include `music_f1`, `music_precision`, `music_recall`, `notes_heard`, `notes_matched`,
 `onset_error_ms`, `silent_presses` (keys pressed too slowly to sound), RoboPianist's per-step key
 metrics (`key_f1`, ...), `sim_seconds` and `run_time_s`.
+
+![The same RL policy passes (F1 0.85) and fails once 10% noise is added to its motor commands (F1 0.40)](docs/img/rl-vs-noise.jpg)
 
 Try other runs with `reset` options (`song`, `player`, `noise`, `seed`):
 
@@ -63,6 +70,8 @@ microphone heard: notes heard right keep their aim, the rest are re-aimed from a
 each attempt. With the default seed: F1 0.02 -> 0.24 -> 0.33 -> 0.42 -> 0.55 -> **0.66 (first PASS,
 attempt 5)** ... 0.70. Options: `song`, `attempts`, `seed`, `watch` (`some`: attempts 0, 1 and the
 last in real time; `all`; `none`).
+
+![Attempt 5: first PASS, F1 0.66; the chart shows F1 per attempt against the 0.6 line](docs/img/practice-pass.jpg)
 
 Is the climb really from the feedback? Part of it is the narrowing range, so we ran the same
 practice with the microphone ignored (every note re-aimed each time). Average F1 at attempt 5 over
