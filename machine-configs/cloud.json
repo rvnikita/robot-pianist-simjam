@@ -4,7 +4,7 @@
       "type": "registry",
       "name": "hackathons_robot-pianist",
       "module_id": "hackathons:robot-pianist",
-      "version": "0.0.2"
+      "version": "latest"
     }
   ],
   "components": [
@@ -13,6 +13,28 @@
       "api": "rdk:component:camera",
       "model": "hackathons:robot-pianist:piano-cam",
       "attributes": {}
+    },
+    {
+      "name": "piano-mic",
+      "api": "rdk:component:sensor",
+      "model": "hackathons:robot-pianist:piano-mic",
+      "attributes": {}
+    },
+    {
+      "name": "right-hand",
+      "api": "rdk:component:arm",
+      "model": "hackathons:robot-pianist:hand",
+      "attributes": {
+        "hand": "right"
+      }
+    },
+    {
+      "name": "left-hand",
+      "api": "rdk:component:arm",
+      "model": "hackathons:robot-pianist:hand",
+      "attributes": {
+        "hand": "left"
+      }
     }
   ],
   "services": [

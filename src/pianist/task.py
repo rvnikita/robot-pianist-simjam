@@ -6,6 +6,7 @@ from typing import Callable
 
 import numpy as np
 
+from . import audio
 from .players import PLAYERS
 from .sim import CONTROL_DT, PianoSim, key_metrics, load_song, songs
 
@@ -21,6 +22,8 @@ class PianistTest:
         self.result: dict | None = None
         self.progress = 0.0
         self.cfg: dict = {}
+        self.audio = None   # what piano-mic recorded during the last run
+        self.heard: list[tuple[float, int]] = []
 
     def reset(self, song: str = "twinkle", player: str = "rl", noise: float = 0.0, seed: int = 0) -> dict:
         if player not in PLAYERS:
@@ -41,6 +44,7 @@ class PianistTest:
         self.player = PLAYERS[player](self.sim, self.score, **kw)
         self.presses: list[np.ndarray] = []
         self.cfg = dict(song=song, player=player, noise=noise, seed=seed)
+        self.audio, self.heard = None, []
         self.state, self.result, self.progress = "ready", None, 0.0
         return {"state": self.state, **self.cfg, "steps": len(self.score), "seconds": len(self.score) * CONTROL_DT,
                 "songs": songs(), "players": sorted(PLAYERS)}
@@ -59,20 +63,39 @@ class PianistTest:
                 on_step()
             if realtime:
                 time.sleep(max(0.0, t0 + (t + 1) * CONTROL_DT - time.time()))
-        m = key_metrics(self.score, self.presses)
-        passed = m["f1"] >= self.pass_f1
-        wrong = int(sum(len(set(np.flatnonzero(p)) - {k for k, _ in n}) for n, p in zip(self.score, self.presses)))
+        k = key_metrics(self.score, self.presses)
+        # The verdict is by ear: render what the hammers struck, transcribe it, compare with the score.
+        notes = audio.strikes_to_notes(sim.strikes, sim.releases)
+        self.audio = audio.render(notes, len(self.score) * CONTROL_DT)
+        self.heard = audio.transcribe(self.audio)
+        written = self.written_notes()
+        music = audio.note_f1(written, self.heard)
+        passed = music["music_f1"] >= self.pass_f1
+        wrong = int(sum(len(set(np.flatnonzero(p)) - {kk for kk, _ in n}) for n, p in zip(self.score, self.presses)))
         self.result = {
             "passed": passed,
-            "summary": (f"{'PASS' if passed else 'FAIL'}: {self.cfg['player']} played {self.cfg['song']} with key-press "
-                        f"F1 {m['f1']:.2f} (need >= {self.pass_f1}), {m['notes_hit']}/{m['notes_total']} notes hit"),
-            "metrics": {**{k: round(v, 3) if isinstance(v, float) else v for k, v in m.items()},
+            "summary": (f"{'PASS' if passed else 'FAIL'}: {self.cfg['player']} played {self.cfg['song']}: heard "
+                        f"{music['notes_matched']}/{music['notes_written']} notes right, {music['notes_heard'] - music['notes_matched']} wrong, "
+                        f"music F1 {music['music_f1']:.2f} (need >= {self.pass_f1})"),
+            "metrics": {**music,
+                        "silent_presses": sum(1 for _, _, v in sim.strikes if v < audio.MIN_STRIKE),
+                        **{f"key_{kk}": round(v, 3) if isinstance(v, float) else v for kk, v in k.items()},
                         "wrong_key_steps": wrong, "sim_seconds": round(len(self.score) * CONTROL_DT, 2),
                         "wall_seconds": round(time.time() - t0, 2)},
+            "heard": " ".join(audio.key_name(kk) for _, kk in self.heard[:60]),
             **self.cfg,
         }
         self.state = "done"
         return self.result
+
+    def written_notes(self) -> list[tuple[float, int]]:
+        """(onset_s, key) of every note in the score: the middle of the control step it starts in."""
+        out, prev = [], set()
+        for t, notes in enumerate(self.score):
+            keys = {kk for kk, _ in notes}
+            out += [((t + 0.5) * CONTROL_DT, kk) for kk in sorted(keys - prev)]
+            prev = keys
+        return out
 
     def status(self) -> dict:
         return {"state": self.state, "progress": round(self.progress, 3), **self.cfg, "result": self.result}

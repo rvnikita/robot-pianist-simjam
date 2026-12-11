@@ -3,7 +3,7 @@
   "module_id": "hackathons:robot-pianist",
   "visibility": "public",
   "url": "https://github.com/rvnikita/robot-pianist-simjam",
-  "description": "Sim Jam test: two Shadow hands play a song on a MuJoCo piano; PASS needs key-press F1 >= 0.6.",
+  "description": "Sim Jam test: two Shadow hands play a song on a MuJoCo piano; a simulated microphone judges it by ear (music F1 >= 0.6 passes).",
   "markdown_link": "README.md",
   "models": [
     {
@@ -23,6 +23,18 @@
       "model": "hackathons:robot-pianist:piano-world",
       "markdown_link": "README.md",
       "short_description": "The piano and both hands in the Viam app's 3D scene, moving live."
+    },
+    {
+      "api": "rdk:component:sensor",
+      "model": "hackathons:robot-pianist:piano-mic",
+      "markdown_link": "README.md",
+      "short_description": "Microphone over the piano: the notes it heard (transcribed from audio) and the WAV."
+    },
+    {
+      "api": "rdk:component:arm",
+      "model": "hackathons:robot-pianist:hand",
+      "markdown_link": "README.md",
+      "short_description": "A Shadow hand as an arm: its 22 actuators as joints (read and move)."
     }
   ],
   "entrypoint": "run.sh",

@@ -45,6 +45,7 @@ class PianoSim:
         jid = lambda n: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, n)
         self.key_jnt = np.array([jid(f"piano/{'black' if self._black(k) else 'white'}_joint_{k}") for k in range(N_KEYS)])
         self.key_qadr = m.jnt_qposadr[self.key_jnt]
+        self.key_dadr = m.jnt_dofadr[self.key_jnt]
         self.key_max = m.jnt_range[self.key_jnt, 1].copy()
         self.key_min = m.jnt_range[self.key_jnt, 0].copy()
         self.key_geom = np.array([mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM,
@@ -76,6 +77,13 @@ class PianoSim:
         mujoco.mj_forward(self.m, self.d)
         self.t = 0
         self.pressed = np.zeros(N_KEYS, bool)
+        # what the piano's hammers do, for the microphone: strikes (time_s, key, speed rad/s) and,
+        # per strike index, when that key came back up
+        self.strikes: list[tuple[float, int, float]] = []
+        self.releases: dict[tuple[int, int], float] = {}
+        self._down = np.zeros(N_KEYS, bool)
+        self._speed = np.zeros(N_KEYS)
+        self._open: dict[int, int] = {}
 
     def key_activation(self) -> np.ndarray:
         q = np.clip(self.d.qpos[self.key_qadr], self.key_min, self.key_max)
@@ -86,6 +94,7 @@ class PianoSim:
         self.d.ctrl[self.acts] = np.clip(ctrl, self.ctrlrange[:, 0], self.ctrlrange[:, 1])
         for _ in range(self.n_sub):
             mujoco.mj_step(self.m, self.d)
+            self._listen()
         self.pressed = self.key_activation()
         self.t += 1
         rgba = self.key_rgba.copy()
@@ -93,6 +102,23 @@ class PianoSim:
             rgba[k] = GREEN if expected is None or k in expected else RED
         self.m.geom_rgba[self.key_geom] = rgba
         return self.pressed
+
+    def _listen(self) -> None:
+        """After each physics substep: a key reaching the bottom is a strike, at the fastest downward
+        speed it had on the way; coming back up releases it."""
+        v = self.d.qvel[self.key_dadr]
+        self._speed = np.where(v > 0, np.maximum(self._speed, v), 0.0)
+        down = self.key_activation()
+        t = self.d.time
+        for k in np.flatnonzero(down & ~self._down):
+            self._open[int(k)] = len(self.strikes)
+            self.strikes.append((t, int(k), float(self._speed[k])))
+            self._speed[k] = 0.0
+        for k in np.flatnonzero(self._down & ~down):
+            i = self._open.pop(int(k), None)
+            if i is not None:
+                self.releases[(int(k), i)] = t
+        self._down = down
 
     def fingertips(self, hand: int) -> np.ndarray:
         return self.d.site_xpos[self.tips[hand]].copy()

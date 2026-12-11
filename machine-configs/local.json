@@ -1,15 +1,60 @@
 {
   "modules": [
-    { "type": "local", "name": "robot-pianist", "executable_path": "REPO/run.sh" }
+    {
+      "type": "local",
+      "name": "robot-pianist",
+      "executable_path": "REPO/run.sh"
+    }
   ],
   "components": [
-    { "name": "piano-cam", "api": "rdk:component:camera", "model": "hackathons:robot-pianist:piano-cam", "attributes": {} }
+    {
+      "name": "piano-cam",
+      "api": "rdk:component:camera",
+      "model": "hackathons:robot-pianist:piano-cam",
+      "attributes": {}
+    },
+    {
+      "name": "piano-mic",
+      "api": "rdk:component:sensor",
+      "model": "hackathons:robot-pianist:piano-mic",
+      "attributes": {}
+    },
+    {
+      "name": "right-hand",
+      "api": "rdk:component:arm",
+      "model": "hackathons:robot-pianist:hand",
+      "attributes": {
+        "hand": "right"
+      }
+    },
+    {
+      "name": "left-hand",
+      "api": "rdk:component:arm",
+      "model": "hackathons:robot-pianist:hand",
+      "attributes": {
+        "hand": "left"
+      }
+    }
   ],
   "services": [
-    { "name": "simjam-test", "api": "rdk:service:generic", "model": "hackathons:robot-pianist:simjam-test",
-      "attributes": { "song": "twinkle", "player": "rl", "pass_f1": 0.6 } },
-    { "name": "piano-world", "api": "rdk:service:world_state_store", "model": "hackathons:robot-pianist:piano-world",
-      "attributes": {} }
+    {
+      "name": "simjam-test",
+      "api": "rdk:service:generic",
+      "model": "hackathons:robot-pianist:simjam-test",
+      "attributes": {
+        "song": "twinkle",
+        "player": "rl",
+        "pass_f1": 0.6
+      }
+    },
+    {
+      "name": "piano-world",
+      "api": "rdk:service:world_state_store",
+      "model": "hackathons:robot-pianist:piano-world",
+      "attributes": {}
+    }
   ],
-  "network": { "bind_address": "localhost:8082" }
+  "network": {
+    "bind_address": "localhost:8082"
+  }
 }
