@@ -13,23 +13,23 @@ green when pressed on time and red when they're wrong.
 | `reset` with | what plays | result |
 | --- | --- | --- |
 | `"player": "rl"` | a policy trained with reinforcement learning (RoboPianist's shipped Twinkle rollout) | **PASS**, F1 0.89, 34/34 notes |
-| `"player": "rl", "noise": 0.1` | the same policy with 10% action noise | **FAIL**, F1 0.47, 22/34 notes |
+| `"player": "rl", "noise": 0.1` | the same policy with Gaussian action noise, std 0.1 on its [-1, 1] actions | **FAIL**, F1 0.47, 22/34 notes |
 | `"player": "scripted"` | no learning: score + fingering -> fingertip targets -> inverse kinematics | **PASS**, F1 0.66, 26/34 notes |
 | `"player": "idle"` | hands don't move | **FAIL**, F1 0.06, 0/34 notes |
 
-- Simulator: MuJoCo, run inside this module (no GPU; Apple-silicon Mac or Linux)
+- Simulator: MuJoCo, run inside this module, no GPU. Tested on an Apple-silicon Mac; Linux is untested
 - Module: [`hackathons:robot-pianist`](https://app.viam.com/module/hackathons/robot-pianist)
 - Video (38 s, with the notes the hands actually pressed): [docs/robot_pianist_demo.mp4](docs/robot_pianist_demo.mp4): RL PASS, RL + noise FAIL, scripted PASS, idle FAIL
 - Machine (Sim Jam location): `robot-pianist`, config in `machine-configs/cloud.json`
 
 Why it's useful: dexterous hands are the hard end of manipulation, and "did it press the right
-keys at the right time" is an exact, cheap, automatic score. Swap in your own player (a policy,
-teleop or mocap retargeting) and this is a regression test for it. It was inspired by Kevin
+keys at the right time" is an exact, cheap, automatic score. Add your own player (a policy, teleop
+or mocap retargeting) as a class in `src/pianist/players.py` and this is a regression test for it. It was inspired by Kevin
 Zakka's RoboPianist and his recent humanoid piano demo trained from mocap.
 
 ## Run it (about 5 minutes)
 
-You need macOS (Apple silicon) or Linux, Python 3.10+, and [viam-server](https://docs.viam.com/installation/).
+You need an Apple-silicon Mac (Linux should work but is untested), Python 3.10+, and [viam-server](https://docs.viam.com/installation/).
 
 ```sh
 git clone https://github.com/rvnikita/robot-pianist-simjam && cd robot-pianist-simjam
@@ -98,12 +98,12 @@ Metrics: `f1`, `precision`, `recall` (RoboPianist's per-step key metrics), `note
 - `src/models/`: the Viam service and camera. Both share one simulation in the module process.
 - `scripts/record_video.py`: renders the demo video, with audio of the keys actually pressed.
 
-Make it fail on purpose: `--noise 0.05..0.3` on the `rl` player shows how brittle open-loop
+Make it fail on purpose: `--noise 0.05..0.3` (action-noise std) on the `rl` player shows how brittle open-loop
 policies are; `--player scripted --song d_major_scale` shows the IK player missing black keys.
 
 ## Credits and licenses
 
 Apache-2.0. The piano model, songs and the pretrained Twinkle rollout come from
-[RoboPianist](https://github.com/google-research/robopianist) (Apache-2.0; the Rousseau songs are
-used with Rousseau's permission as described there). The Shadow Hand model is from
+[RoboPianist](https://github.com/google-research/robopianist) (Apache-2.0; the twinkle and nocturne notes are
+derived from its Rousseau MIDI snippets, see its `music/data/README.md`). The Shadow Hand model is from
 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) (Apache-2.0). See NOTICE.

@@ -19,7 +19,7 @@ status, PASS when key-press F1 >= `pass_f1`) and the `piano-cam` camera. User do
 | `scripts/demo.py` | Client: reset -> run -> PASS/FAIL exit code |
 | `scripts/record_video.py` | Offline demo video with synthesized audio |
 | `machine-configs/local.json` | Local viam-server config (port 8082); `REPO` placeholder for the checkout path |
-| `run.sh`, `setup.sh`, `build.sh`, `meta.json` | Registry packaging: source tarball, venv made on first start |
+| `run.sh`, `setup.sh`, `build.sh`, `meta.json` | Registry packaging: source tarball, venv made on first start. On a box that already runs another viam-server, start this one with its own `HOME` (two servers sharing `~/.viam` delete each other's packages on sync) |
 
 ## Contracts
 

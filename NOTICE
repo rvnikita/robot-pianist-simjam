@@ -1,10 +1,11 @@
 robot-pianist-simjam
-Copyright 2026 Nikita Rvachev
+Copyright 2026 rvnikita (github.com/rvnikita)
 
 This product includes material from:
 - RoboPianist (https://github.com/google-research/robopianist), Copyright The RoboPianist Authors,
   Apache License 2.0: the piano model, the debug songs (assets/songs) and the pretrained Twinkle
-  action rollout (assets/policies/twinkle_rl_rollout.npy). The Rousseau songs are used with
-  Rousseau's permission as stated in RoboPianist's music/data/README.md.
+  action rollout (assets/policies/twinkle_rl_rollout.npy). The twinkle and nocturne note data
+  are derived from RoboPianist's Rousseau MIDI snippets; see RoboPianist's music/data/README.md
+  for their provenance.
 - MuJoCo Menagerie Shadow Hand E3M5 (https://github.com/google-deepmind/mujoco_menagerie),
   Apache License 2.0: hand meshes and model in assets/scene.
