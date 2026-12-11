@@ -4,7 +4,7 @@
       "type": "registry",
       "name": "hackathons_robot-pianist",
       "module_id": "hackathons:robot-pianist",
-      "version": "0.0.1"
+      "version": "0.0.2"
     }
   ],
   "components": [
@@ -25,6 +25,12 @@
         "player": "rl",
         "pass_f1": 0.6
       }
+    },
+    {
+      "name": "piano-world",
+      "api": "rdk:service:world_state_store",
+      "model": "hackathons:robot-pianist:piano-world",
+      "attributes": {}
     }
   ],
   "network": {

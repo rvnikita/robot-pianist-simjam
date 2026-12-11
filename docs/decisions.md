@@ -15,3 +15,7 @@
 ## 2026-12-11 — Pass threshold F1 >= 0.6
 **Decision:** default `pass_f1` 0.6.
 **Why:** separates RL (0.89) and scripted (0.66) on Twinkle from idle (0.06) and RL with 10% action noise (0.47). The scripted margin is thin and it fails other songs, which makes them challenges.
+
+## 2026-12-11 — 3D scene through a world state store
+**Decision:** `piano-world` (rdk:service:world_state_store) streams every visible MuJoCo geom as a transform: the Shadow hands' visual meshes as PLY, keys and piano body as boxes, ~10 Hz pose updates; a key's colour change is sent as REMOVED + ADDED.
+**Why:** the 3D tab only draws the frame system, component geometries and world state stores; the piano lives inside the module, so nothing showed. Frames/arms with kinematics for 2×24 coupled finger joints would be far more work. Pattern taken from viam-labs/viam-mujoco-sim's world_state model. ~3.9 MB of meshes go once per viewer connection.

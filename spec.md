@@ -2,7 +2,7 @@
 
 Viam Sim Jam (2026-12-11) project. A Viam Python module (`hackathons:robot-pianist`) that runs a
 MuJoCo piano with two Shadow hands in-process and exposes the `simjam-test` service (reset / run /
-status, PASS when key-press F1 >= `pass_f1`) and the `piano-cam` camera. User docs: README.md.
+status, PASS when key-press F1 >= `pass_f1`), the `piano-cam` camera and the `piano-world` world state store (the 3D scene). User docs: README.md.
 
 ## Map
 
@@ -11,6 +11,7 @@ status, PASS when key-press F1 >= `pass_f1`) and the `piano-cam` camera. User do
 | `src/main.py` | Module entry point |
 | `src/models/simjam_test.py` | The service: attributes (`song`, `player`, `pass_f1`), DoCommand routing |
 | `src/models/piano_cam.py` | Camera: serves `live.frame()` |
+| `src/models/piano_world.py` | World state store for the Viam app's 3D scene: every visible geom (hand meshes as PLY, keys as boxes) streamed with live poses; a key that changes colour is removed and re-added. Reads `sim.d` without the MuJoCo thread (a run holds it) |
 | `src/pianist/live.py` | The one shared `PianistTest` per process; all MuJoCo work on one thread; latest JPEG |
 | `src/pianist/task.py` | `PianistTest`: reset (song, player, robot variant), run (step loop, realtime pacing), result |
 | `src/pianist/sim.py` | `PianoSim` (plain MuJoCo: substeps, key activation, colouring, fingertips) and `key_metrics` |

@@ -58,15 +58,19 @@ PASS: rl played twinkle with key-press F1 0.89 (need >= 0.6), 34/34 notes hit
 
 On a machine in the Viam app, paste `machine-configs/cloud.json` as its config (or add the
 `hackathons:robot-pianist` module with the service and camera below), then run `scripts/demo.py --address <machine>.viam.cloud` with `VIAM_API_KEY` and
-`VIAM_API_KEY_ID` set. Open `piano-cam` on the CONTROL tab to watch it play.
+`VIAM_API_KEY_ID` set. Open `piano-cam` on the CONTROL tab, or the 3D tab, to watch it play.
 
 ## The service and the camera
 
 ```json
 { "name": "simjam-test", "api": "rdk:service:generic", "model": "hackathons:robot-pianist:simjam-test",
   "attributes": { "song": "twinkle", "player": "rl", "pass_f1": 0.6 } },
-{ "name": "piano-cam", "api": "rdk:component:camera", "model": "hackathons:robot-pianist:piano-cam", "attributes": {} }
+{ "name": "piano-cam", "api": "rdk:component:camera", "model": "hackathons:robot-pianist:piano-cam", "attributes": {} },
+{ "name": "piano-world", "api": "rdk:service:world_state_store", "model": "hackathons:robot-pianist:piano-world", "attributes": {} }
 ```
+
+`piano-world` puts the piano and both hands in the Viam app's 3D scene (the machine's 3D tab), moving
+live while a run plays, keys turning green or red.
 
 DoCommands on `simjam-test` (also from the Viam app's DoCommand box):
 
@@ -95,7 +99,7 @@ Metrics: `f1`, `precision`, `recall` (RoboPianist's per-step key metrics), `note
   solves damped least squares IK in actuator space (the hand's coupled finger joints included).
   It gets a slightly different robot: forearms can slide 6 cm further toward the player, and no
   gravity compensation. The `rl` player uses the stock hands.
-- `src/models/`: the Viam service and camera. Both share one simulation in the module process.
+- `src/models/`: the Viam services and camera. All share one simulation in the module process.
 - `scripts/record_video.py`: renders the demo video, with audio of the keys actually pressed.
 
 Make it fail on purpose: `--noise 0.05..0.3` (action-noise std) on the `rl` player shows how brittle open-loop

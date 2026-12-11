@@ -7,7 +7,9 @@
   ],
   "services": [
     { "name": "simjam-test", "api": "rdk:service:generic", "model": "hackathons:robot-pianist:simjam-test",
-      "attributes": { "song": "twinkle", "player": "rl", "pass_f1": 0.6 } }
+      "attributes": { "song": "twinkle", "player": "rl", "pass_f1": 0.6 } },
+    { "name": "piano-world", "api": "rdk:service:world_state_store", "model": "hackathons:robot-pianist:piano-world",
+      "attributes": {} }
   ],
   "network": { "bind_address": "localhost:8082" }
 }

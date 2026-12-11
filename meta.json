@@ -17,12 +17,21 @@
       "model": "hackathons:robot-pianist:piano-cam",
       "markdown_link": "README.md",
       "short_description": "Live view of the piano: keys green when right, red when wrong, score line."
+    },
+    {
+      "api": "rdk:service:world_state_store",
+      "model": "hackathons:robot-pianist:piano-world",
+      "markdown_link": "README.md",
+      "short_description": "The piano and both hands in the Viam app's 3D scene, moving live."
     }
   ],
   "entrypoint": "run.sh",
   "build": {
     "build": "./build.sh",
     "path": "dist/archive.tar.gz",
-    "arch": ["linux/amd64", "darwin/arm64"]
+    "arch": [
+      "linux/amd64",
+      "darwin/arm64"
+    ]
   }
 }
