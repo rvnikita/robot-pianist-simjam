@@ -9,6 +9,7 @@ import asyncio
 import io
 import os
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 from PIL import Image, ImageDraw, ImageFont
@@ -22,10 +23,55 @@ _latest: bytes | None = None
 _renderers: dict = {}
 CAMERA = os.environ.get("PIANO_CAMERA", "piano/closeup")
 W, H = 960, 540
-try:
-    FONT = ImageFont.load_default(size=20)
-except TypeError:  # Pillow < 10.1
-    FONT = ImageFont.load_default()
+
+
+def _font(size):
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:  # Pillow < 10.1
+        return ImageFont.load_default()
+
+
+FONT, FONT_BIG, FONT_SM = _font(20), _font(64), _font(16)
+GREEN, RED, AMBER = (60, 200, 90), (220, 60, 60), (255, 225, 120)
+
+
+def overlay(img) -> None:
+    """The verdict, impossible to miss: a big PASS / FAIL badge, and during practice the attempt
+    number with every attempt's F1 so far against the pass line."""
+    d = ImageDraw.Draw(img)
+    st = TEST.status()
+    res = st["result"]
+    line = f"{st.get('player', '')} / {st.get('song', '')}  {st['state']}  {int(100 * st['progress'])}%"
+    if res:
+        line = res["summary"]
+    d.rectangle([0, H - 34, W, H], fill=(0, 0, 0))
+    d.text((10, H - 29), line, font=FONT, fill=(255, 255, 255) if not res else (120, 255, 140) if res["passed"] else (255, 110, 110))
+    if res and st["state"] == "done":
+        ok = res["passed"]
+        d.rectangle([W - 250, 14, W - 14, 130], fill=GREEN if ok else RED)
+        d.text((W - 232, 18), "PASS" if ok else "FAIL", font=FONT_BIG, fill=(255, 255, 255))
+        f1 = (res.get("metrics") or {}).get("music_f1")
+        if f1 is not None:
+            d.text((W - 232, 100), f"F1 {f1:.2f}  (pass >= {TEST.pass_f1:.2f})", font=FONT, fill=(255, 255, 255))
+    p = TEST.practice_info
+    if p and st["state"] in ("running", "done", "ready"):
+        hist = p["history"]
+        x0, y0, cw, ch = 14, 14, 300, 120
+        d.rectangle([x0, y0, x0 + cw, y0 + ch + 34], fill=(0, 0, 0))
+        title = (f"Practice by ear: attempt {p['attempt']}/{p['attempts']}" if not p.get("done")
+                 else f"Practised: {len(hist) - 1} attempts")
+        d.text((x0 + 8, y0 + 6), title, font=FONT, fill=AMBER)
+        top, base = y0 + 34, y0 + ch + 26
+        pass_y = base - TEST.pass_f1 * (base - top)
+        n = max(p["attempts"] + 1, 1)
+        bw = (cw - 16) / n
+        for h in hist:
+            hx = x0 + 8 + h["attempt"] * bw
+            d.rectangle([hx + 1, base - h["music_f1"] * (base - top), hx + bw - 2, base], fill=GREEN if h["passed"] else RED)
+        for xx in range(x0 + 8, x0 + cw - 8, 8):
+            d.line([xx, pass_y, xx + 4, pass_y], fill=(255, 255, 255))
+        d.text((x0 + cw - 70, pass_y - 18), "pass 0.6", font=FONT_SM, fill=(255, 255, 255))
 
 
 def _render_now() -> bytes:
@@ -44,13 +90,7 @@ def _render_now() -> bytes:
     except Exception as e:  # no OpenGL (e.g. a headless Linux box without EGL)
         img = Image.new("RGB", (W, H), (20, 20, 20))
         ImageDraw.Draw(img).text((20, 20), f"render unavailable: {e}", fill=(255, 255, 255))
-    d = ImageDraw.Draw(img)
-    st = TEST.status()
-    line = f"{st.get('player', '')} / {st.get('song', '')}  {st['state']}  {int(100 * st['progress'])}%"
-    if st["result"]:
-        line = st["result"]["summary"]
-    d.rectangle([0, H - 34, W, H], fill=(0, 0, 0))
-    d.text((10, H - 29), line, font=FONT, fill=(255, 255, 255) if not st["result"] else (120, 255, 140) if st["result"]["passed"] else (255, 110, 110))
+    overlay(img)
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=85)
     return buf.getvalue()
@@ -79,6 +119,28 @@ def _run(realtime: bool, render_every: int) -> dict:
     res = TEST.run(realtime=realtime, on_step=on_step)
     _publish()
     return res
+
+
+def _practice(song: str, attempts: int, seed: int, watch: str) -> dict:
+    from .practice import practice
+    n = [0]
+
+    def on_step():
+        n[0] += 1
+        if n[0] % 2 == 0:
+            _publish()
+
+    def on_attempt(_):
+        _publish()
+        time.sleep(1.5)  # let piano-cam show the verdict
+
+    last = attempts
+    return practice(TEST, song=song, attempts=attempts, seed=seed, on_step=on_step, on_attempt=on_attempt,
+                    realtime=lambda a: watch == "all" or (watch == "some" and a in (0, 1, last)))
+
+
+async def practice(song: str = "twinkle", attempts: int = 12, seed: int = 1, watch: str = "some") -> dict:
+    return await call(_practice, song, attempts, seed, watch)
 
 
 async def reset(**kw) -> dict:

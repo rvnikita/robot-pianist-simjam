@@ -19,3 +19,15 @@
 ## 2026-12-11 — 3D scene through a world state store
 **Decision:** `piano-world` (rdk:service:world_state_store) streams every visible MuJoCo geom as a transform: the Shadow hands' visual meshes as PLY, keys and piano body as boxes, ~10 Hz pose updates; a key's colour change is sent as REMOVED + ADDED.
 **Why:** the 3D tab only draws the frame system, component geometries and world state stores; the piano lives inside the module, so nothing showed. Frames/arms with kinematics for 2×24 coupled finger joints would be far more work. Pattern taken from viam-labs/viam-mujoco-sim's world_state model. ~3.9 MB of meshes go once per viewer connection.
+
+## 2026-12-11 — Judge by ear, not by key presses
+**Decision:** PASS/FAIL is music F1 >= 0.6 on notes transcribed from synthesized audio (a key sounds only when struck at >= 0.5 rad/s), replacing key-press F1.
+**Why:** "measure the music, not the presses" is closer to what a person would judge and penalizes slow, silent presses. Calibrated: RL 0.85 PASS, RL + noise 0.1 0.40 FAIL, idle 0.00; perfectly played songs score 0.97–1.0 through the transcriber.
+
+## 2026-12-11 — Practice = per-note aim search from microphone feedback, not RL training
+**Decision:** `practice` starts with random motor commands, then the IK player with a random per-note aim error; notes the mic heard right keep their aim, others are re-sampled with a shrinking range. Seed 1 on twinkle: 0.02 -> first PASS at attempt 5 -> 0.70.
+**Why:** real RL on 44 motors needs GPU-hours (RoboPianist); each attempt here takes 0.4 s on CPU, so the learning curve runs live in ~40 s. The RL policy is shown separately and honestly as pretrained.
+
+## 2026-12-11 — Hands as arm components
+**Decision:** each Shadow hand is an `rdk:component:arm` whose joints are its 22 actuators; no kinematics; runs drive actuators in-process.
+**Why:** Viam has no hand API, viam-labs:mujoco-sim arms need one position actuator per joint in one chain (the fingers' last two joints share a tendon actuator). Per-step gRPC at 20 Hz would add jitter the open-loop RL rollout can't absorb.

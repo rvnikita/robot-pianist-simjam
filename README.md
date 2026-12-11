@@ -1,113 +1,109 @@
-# Robot Pianist: can two robot hands play Twinkle Twinkle?
+# Robot Pianist: two robot hands learn Twinkle Twinkle, judged by ear
 
-Two dexterous Shadow hands (44 actuators) sit at an 88-key MuJoCo piano. `reset` loads a song and
-a player; `run` plays it once in real time and scores every 50 ms step: which keys should be down
-and which ones the fingers actually pressed down.
+Two Shadow Dexterous Hands (44 motors) sit at an 88-key MuJoCo piano. `run` plays a song once and
+a simulated microphone listens: the piano sounds only when a key is struck fast enough, the audio
+is transcribed back into notes, and the notes are compared with the score. **A passing run has
+music F1 >= 0.6** (pitch right, onset within 100 ms); piano-cam shows a big green PASS or red FAIL.
+`practice` shows the hands learn the song from random flailing to PASS, with the microphone as the
+only feedback.
 
-**A passing run** has key-press F1 >= 0.6, using RoboPianist's metric: precision, recall and F1 of
-the pressed-key set against the score at each control step, averaged over the song. Keys light up
-green when pressed on time and red when they're wrong.
+- Simulator: MuJoCo on a laptop (runs inside the module, no GPU; tested on an Apple-silicon Mac)
+- Module: [`hackathons:robot-pianist`](https://app.viam.com/module/hackathons/robot-pianist)
+- Team: rvnikita
+- Video (103 s, with sound): [docs/robot_pianist_demo.mp4](docs/robot_pianist_demo.mp4)
 
-![piano-cam after a passing run: hands on the keys, a key lit green, "PASS: rl played twinkle with key-press F1 0.89"](docs/img/piano-cam.jpg)
+![piano-cam during practice: attempt 5 is the first PASS, F1 0.66; the chart shows F1 per attempt against the 0.6 pass line](docs/img/piano-cam.jpg)
+
+## Run it
+
+1. Create a machine in the Viam app and install viam-server on an Apple-silicon Mac (the app's setup
+   steps). Linux amd64 builds are published too but untested.
+2. CONFIGURE tab, JSON view, paste [`machine-configs/mujoco.json`](machine-configs/mujoco.json). Save.
+3. The module installs itself: on first start it makes a venv with `mujoco`, `numpy`, `Pillow` and
+   `viam-sdk` (about 1 minute). Wait for `piano-cam` to show the hands in the CONTROL tab.
+4. Open `piano-cam` (CONTROL tab) and the 3D tab (`piano-world`) to watch.
+
+## Run the task
+
+Send these to the `simjam-test` service (its DoCommand box):
+
+| Command | Returns |
+| --- | --- |
+| `{"command": "reset"}` | `{"reset": true, ...}`: hands at rest, keys up, song and player loaded |
+| `{"command": "run"}` | `{"passed": true or false, "summary": "...", "metrics": {...}}`; plays in real time (8 s) |
+| `{"command": "status"}` | The last `run` result, plus state and progress |
+| `{"command": "practice", "attempts": 12}` | Learns the song by ear, about 40 s: F1 per attempt, the first PASS attempt |
+
+`run` plays the configured song with the configured player (default: twinkle, `rl`), records
+what the piano sounded like, transcribes it and scores it (see [`src/pianist/task.py`](src/pianist/task.py)).
+Example summary: `PASS: rl played twinkle: heard 28/34 notes right, 4 wrong, music F1 0.85 (need >= 0.6)`.
+Metrics include `music_f1`, `music_precision`, `music_recall`, `notes_heard`, `notes_matched`,
+`onset_error_ms`, `silent_presses` (keys pressed too slowly to sound), RoboPianist's per-step key
+metrics (`key_f1`, ...), `sim_seconds` and `run_time_s`.
+
+Try other runs with `reset` options (`song`, `player`, `noise`, `seed`):
 
 | `reset` with | what plays | result |
 | --- | --- | --- |
-| `"player": "rl"` | a policy trained with reinforcement learning (RoboPianist's shipped Twinkle rollout) | **PASS**, F1 0.89, 34/34 notes |
-| `"player": "rl", "noise": 0.1` | the same policy with Gaussian action noise, std 0.1 on its [-1, 1] actions | **FAIL**, F1 0.47, 22/34 notes |
-| `"player": "scripted"` | no learning: score + fingering -> fingertip targets -> inverse kinematics | **PASS**, F1 0.66, 26/34 notes |
-| `"player": "idle"` | hands don't move | **FAIL**, F1 0.06, 0/34 notes |
+| `{"player": "rl"}` | RoboPianist's policy, trained with RL (its shipped Twinkle rollout) | **PASS**, F1 0.85 |
+| `{"player": "rl", "noise": 0.1}` | the same policy, Gaussian noise std 0.1 on its [-1, 1] actions | **FAIL**, F1 0.40 |
+| `{"player": "practiced"}` (after `practice`) | the aim `practice` learned | **PASS**, F1 0.70 |
+| `{"player": "scripted", "song": "twinkle_simple"}` | no learning: score -> fingertip targets -> inverse kinematics | **PASS**, F1 0.64 |
+| `{"player": "scripted"}` | the same on full twinkle | **FAIL**, F1 0.58 |
+| `{"player": "random"}` | random motor commands | **FAIL**, F1 0.02 |
+| `{"player": "idle"}` | hands don't move | **FAIL**, F1 0.00 |
 
-- Simulator: MuJoCo, run inside this module, no GPU. Tested on an Apple-silicon Mac; Linux is untested
-- Module: [`hackathons:robot-pianist`](https://app.viam.com/module/hackathons/robot-pianist)
-- Video (38 s, with the notes the hands actually pressed): [docs/robot_pianist_demo.mp4](docs/robot_pianist_demo.mp4): RL PASS, RL + noise FAIL, scripted PASS, idle FAIL
-- Machine (Sim Jam location): `robot-pianist`, config in `machine-configs/cloud.json`
+Songs: `twinkle`, `twinkle_simple`, `c_major_scale`, `d_major_scale`, `chords`, `nocturne` (the `rl`
+player only knows `twinkle`).
 
-Why it's useful: dexterous hands are the hard end of manipulation, and "did it press the right
-keys at the right time" is an exact, cheap, automatic score. Add your own player (a policy, teleop
-or mocap retargeting) as a class in `src/pianist/players.py` and this is a regression test for it. It was inspired by Kevin
-Zakka's RoboPianist and his recent humanoid piano demo trained from mocap.
+**Practice.** Attempt 0 knows nothing: smooth random motor commands. From attempt 1 the hands read
+the score (key, finger, timing) and reach with inverse kinematics, but each note's aim gets a
+random error of up to about a key's width. After each attempt the only feedback is what the
+microphone heard: notes heard right keep their aim, the rest are re-aimed from a range that narrows
+each attempt. With the default seed: F1 0.02 -> 0.24 -> 0.33 -> 0.42 -> 0.55 -> **0.66 (first PASS,
+attempt 5)** ... 0.70. Options: `song`, `attempts`, `seed`, `watch` (`some`: attempts 0, 1 and the
+last in real time; `all`; `none`).
 
-## Run it (about 5 minutes)
+**The hands are components.** Viam has no hand API, and the MuJoCo module's arms need one motor per
+joint in a single chain; a Shadow hand is a tree of five fingers whose last two joints share one
+tendon-driven motor. So `right-hand` and `left-hand` are arm components whose 22 "joints" are the
+hand's actuators (degrees; mm for the forearm slides): `GetJointPositions`, `MoveToJointPositions`
+(refused while a run plays), `GetEndPosition` (the palm), DoCommand `{"command": "joint_names"}`.
+`piano-mic` is a sensor: the notes it heard, and DoCommand `{"command": "wav"}` returns the recording
+as base64 WAV. `piano-world` streams the piano and hands to the 3D tab, keys turning green or red.
 
-You need an Apple-silicon Mac (Linux should work but is untested), Python 3.10+, and [viam-server](https://docs.viam.com/installation/).
+## What can go wrong
 
-```sh
-git clone https://github.com/rvnikita/robot-pianist-simjam && cd robot-pianist-simjam
-./setup.sh                                   # makes venv/ with viam-sdk, mujoco, numpy, Pillow
-sed "s#REPO#$PWD#" machine-configs/local.json > /tmp/piano.json
-viam-server -config /tmp/piano.json          # serves on localhost:8082; leave it running
-```
+- First start takes about a minute while `setup.sh` builds the venv; `ERROR ... StdErr` lines in LOGS
+  at that time are its pip output.
+- `run` is refused while another run or practice is playing; `status` shows progress.
+- piano-cam needs OpenGL: on a headless Linux box without EGL it shows "render unavailable" (the
+  test still runs and scores).
+- `{"player": "rl"}` with another song is an error: the policy was trained for Twinkle only.
+- The judge is strict on purpose: a key pressed too slowly makes no sound, and a note 100 ms late
+  counts as wrong. Scales, chords and the nocturne are open challenges for the scripted player.
 
-In a second terminal:
+## Assets
 
-```sh
-venv/bin/python scripts/demo.py                       # rl player: PASS, exit code 0
-venv/bin/python scripts/demo.py --noise 0.1           # FAIL, exit code 1
-venv/bin/python scripts/demo.py --player scripted     # PASS
-venv/bin/python scripts/demo.py --player idle         # FAIL
-venv/bin/python scripts/demo.py --player scripted --song c_major_scale   # try other songs
-```
+The scene (`assets/scene`, 3.2 MB of MJCF and meshes), songs and the RL rollout ship inside the
+registry module, so a machine needs nothing else. The piano, songs and the Twinkle rollout are from
+[RoboPianist](https://github.com/google-research/robopianist) (Apache-2.0); the Shadow Hand model is
+from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) (Apache-2.0). See NOTICE.
+`scripts/export_assets.py` regenerates the scene from those projects.
 
-Each run prints one line and the metrics:
+## Develop
 
-```
-reset: rl will play twinkle (7.9 s)
-PASS: rl played twinkle with key-press F1 0.89 (need >= 0.6), 34/34 notes hit
-  f1=0.888, notes_hit=34, notes_total=34, precision=0.923, recall=0.916, ...
-```
-
-On a machine in the Viam app, paste `machine-configs/cloud.json` as its config (or add the
-`hackathons:robot-pianist` module with the service and camera below), then run `scripts/demo.py --address <machine>.viam.cloud` with `VIAM_API_KEY` and
-`VIAM_API_KEY_ID` set. Open `piano-cam` on the CONTROL tab, or the 3D tab, to watch it play.
-
-## The service and the camera
-
-```json
-{ "name": "simjam-test", "api": "rdk:service:generic", "model": "hackathons:robot-pianist:simjam-test",
-  "attributes": { "song": "twinkle", "player": "rl", "pass_f1": 0.6 } },
-{ "name": "piano-cam", "api": "rdk:component:camera", "model": "hackathons:robot-pianist:piano-cam", "attributes": {} },
-{ "name": "piano-world", "api": "rdk:service:world_state_store", "model": "hackathons:robot-pianist:piano-world", "attributes": {} }
-```
-
-`piano-world` puts the piano and both hands in the Viam app's 3D scene (the machine's 3D tab), moving
-live while a run plays, keys turning green or red.
-
-DoCommands on `simjam-test` (also from the Viam app's DoCommand box):
-
-| command | does |
+| Do | Command, from this directory |
 | --- | --- |
-| `{"command": "reset", "song": "twinkle", "player": "rl", "noise": 0, "seed": 0}` | puts the hands at rest, keys up, loads the song and player. All fields optional; defaults come from the attributes. |
-| `{"command": "run"}` | plays once in real time (`"realtime": false` for as fast as possible), returns `{"passed", "summary", "metrics"}` |
-| `{"command": "status"}` | last result plus state and progress |
+| Set up | `./setup.sh` (makes `venv/`) |
+| Run locally | `sed "s#REPO#$PWD#" machine-configs/local.json > /tmp/piano.json && viam-server -config /tmp/piano.json` (port 8082) |
+| Drive it from a script | `venv/bin/python scripts/demo.py [--player scripted] [--noise 0.1]` (exit code 0 on PASS) |
+| Record the video | `venv/bin/python scripts/record_video.py out.mp4` (needs ffmpeg) |
+| Publish a version | `./build.sh && viam module upload --version 0.0.X --platform darwin/arm64 --module meta.json dist/archive.tar.gz` |
 
-Songs: `twinkle`, `twinkle_simple`, `c_major_scale`, `d_major_scale`, `chords`, `nocturne`. The
-`rl` player only knows `twinkle`; `scripted` plays any of them (it passes `twinkle` and
-`twinkle_simple`; scales, chords and the nocturne are open challenges).
+Code map: [`spec.md`](spec.md). Add your own player (a policy, teleop, mocap retargeting) as a class in
+`src/pianist/players.py` and this becomes a regression test for it.
 
-Metrics: `f1`, `precision`, `recall` (RoboPianist's per-step key metrics), `notes_hit` /
-`notes_total` (a note counts if its key went down at any point while it should sound),
-`wrong_key_steps`, `sim_seconds`, `run_time_s`.
+## License
 
-## How it works
-
-- `assets/scene/piano_scene.xml`: RoboPianist's piano and two Shadow hands, exported to plain MJCF
-  (`scripts/export_assets.py`). The module needs only `mujoco` and `numpy` at runtime.
-- `src/pianist/sim.py`: 20 Hz control with 10 physics substeps. A key counts as pressed within 0.5
-  degrees of full travel, as in RoboPianist.
-- `src/pianist/players.py`: the three players. The `scripted` player plans fingertip targets
-  from the score's fingering (hover over the next key, press 2.5 cm into the current one) and
-  solves damped least squares IK in actuator space (the hand's coupled finger joints included).
-  It gets a slightly different robot: forearms can slide 6 cm further toward the player, and no
-  gravity compensation. The `rl` player uses the stock hands.
-- `src/models/`: the Viam services and camera. All share one simulation in the module process.
-- `scripts/record_video.py`: renders the demo video, with audio of the keys actually pressed.
-
-Make it fail on purpose: `--noise 0.05..0.3` (action-noise std) on the `rl` player shows how brittle open-loop
-policies are; `--player scripted --song d_major_scale` shows the IK player missing black keys.
-
-## Credits and licenses
-
-Apache-2.0. The piano model, songs and the pretrained Twinkle rollout come from
-[RoboPianist](https://github.com/google-research/robopianist) (Apache-2.0; the twinkle and nocturne notes are
-derived from its Rousseau MIDI snippets, see its `music/data/README.md`). The Shadow Hand model is from
-[MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) (Apache-2.0). See NOTICE.
+Apache-2.0. See [LICENSE](LICENSE).

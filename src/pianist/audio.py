@@ -150,4 +150,5 @@ def note_f1(reference: list[tuple[float, int]], heard: list[tuple[float, int]], 
     f = 2 * p * r / (p + r) if p + r else 0.0
     return {"music_f1": round(f, 3), "music_precision": round(p, 3), "music_recall": round(r, 3),
             "notes_heard": len(heard), "notes_written": len(reference), "notes_matched": tp,
-            "onset_error_ms": round(1000 * float(np.mean(errs)), 1) if errs else None}
+            "onset_error_ms": round(1000 * float(np.mean(errs)), 1) if errs else None,
+            "_matched": sorted(used_r)}

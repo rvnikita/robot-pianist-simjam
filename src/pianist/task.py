@@ -24,8 +24,16 @@ class PianistTest:
         self.cfg: dict = {}
         self.audio = None   # what piano-mic recorded during the last run
         self.heard: list[tuple[float, int]] = []
+        self.matched: set[int] = set()
+        self.learned: dict[str, dict] = {}   # song -> per-note aim learned by practice
+        self.practice_info: dict | None = None
 
-    def reset(self, song: str = "twinkle", player: str = "rl", noise: float = 0.0, seed: int = 0) -> dict:
+    def reset(self, song: str = "twinkle", player: str = "rl", noise: float = 0.0, seed: int = 0,
+              aim: dict | None = None) -> dict:
+        if player == "practiced":  # the scripted player with the aim practice learned
+            if song not in self.learned:
+                raise ValueError(f"no practice for {song!r} yet: run the practice command first")
+            player, aim = "scripted", self.learned[song]
         if player not in PLAYERS:
             raise ValueError(f"unknown player {player!r}; have {sorted(PLAYERS)}")
         if player == "rl" and song != "twinkle":
@@ -33,18 +41,20 @@ class PianistTest:
         # The scripted player needs the forearms to slide 6 cm toward the player to reach the front
         # of the white keys, and was tuned without gravity compensation. The RL rollout was trained
         # on the stock hands (gravity compensated, stock forearm range).
-        variant = "scripted" if player == "scripted" else "stock"
+        variant = "scripted" if player in ("scripted", "random") else "stock"
         if variant not in self.sims:
             self.sims[variant] = (PianoSim(forearm_reach=0.06, gravity_compensation=False) if variant == "scripted"
                                   else PianoSim())
         self.sim = self.sims[variant]
         self.sim.reset()
-        self.score = load_song(song, buffer_s=0.5 if player == "scripted" else 0.0)
-        kw = dict(noise=noise, seed=seed) if player == "rl" else {}
+        self.score = load_song(song, buffer_s=0.5 if variant == "scripted" else 0.0)
+        kw = (dict(noise=noise, seed=seed) if player == "rl" else dict(seed=seed) if player == "random"
+              else dict(aim=aim) if player == "scripted" else {})
         self.player = PLAYERS[player](self.sim, self.score, **kw)
         self.presses: list[np.ndarray] = []
         self.cfg = dict(song=song, player=player, noise=noise, seed=seed)
         self.audio, self.heard = None, []
+        self.practice_info = None  # practice() sets it again after each of its resets
         self.state, self.result, self.progress = "ready", None, 0.0
         return {"state": self.state, **self.cfg, "steps": len(self.score), "seconds": len(self.score) * CONTROL_DT,
                 "songs": songs(), "players": sorted(PLAYERS)}
@@ -70,6 +80,7 @@ class PianistTest:
         self.heard = audio.transcribe(self.audio)
         written = self.written_notes()
         music = audio.note_f1(written, self.heard)
+        self.matched = set(music.pop("_matched"))
         passed = music["music_f1"] >= self.pass_f1
         wrong = int(sum(len(set(np.flatnonzero(p)) - {kk for kk, _ in n}) for n, p in zip(self.score, self.presses)))
         self.result = {
@@ -94,6 +105,15 @@ class PianistTest:
         for t, notes in enumerate(self.score):
             keys = {kk for kk, _ in notes}
             out += [((t + 0.5) * CONTROL_DT, kk) for kk in sorted(keys - prev)]
+            prev = keys
+        return out
+
+    def note_ids(self) -> list[tuple[int, int]]:
+        """(start_step, key) of each written note, in written_notes() order."""
+        out, prev = [], set()
+        for t, notes in enumerate(self.score):
+            keys = {kk for kk, _ in notes}
+            out += [(t, kk) for kk in sorted(keys - prev)]
             prev = keys
         return out
 

@@ -1,14 +1,18 @@
-"""The simjam-test service: two robot hands play a song on a simulated piano; PASS or FAIL on key-press F1.
+"""The simjam-test service: two robot hands play a song on a simulated piano; PASS or FAIL by ear (music F1).
 
 DoCommands:
 
     {"command": "reset", "song": "twinkle", "player": "rl"}   -> what was loaded
     {"command": "run"}                                       -> {"passed", "summary", "metrics"}
     {"command": "status"}                                    -> state, progress and the last result
+    {"command": "practice", "attempts": 12}                  -> learn the song by ear from random motion;
+                                                                F1 per attempt, first PASS attempt
 
 `reset` options: `song` (twinkle, twinkle_simple, c_major_scale, d_major_scale, chords, nocturne),
-`player` (rl | scripted | idle), `noise` (std of Gaussian noise added to the rl player's actions),
-`seed`. `run` options: `realtime` (default true, so piano-cam shows it live).
+`player` (rl | scripted | idle | random | practiced: the aim the last practice learned), `noise` (std of Gaussian noise added to the rl player's actions),
+`seed`. `run` options: `realtime` (default true, so piano-cam shows it live). `practice` options:
+`song`, `attempts`, `seed` (default 1), `watch` ("some": attempts 0, 1 and the last in real time,
+the rest fast; "all"; "none").
 """
 import time
 from typing import ClassVar, Mapping, Optional, Sequence, Tuple
@@ -83,4 +87,10 @@ class SimJamTest(Generic, EasyResource):
             return await self.run(bool(command.get("realtime", True)))
         if cmd == "status":
             return await self.status()
-        raise ValueError(f"Unknown command {cmd!r}. Use reset, run or status.")
+        if cmd == "practice":
+            start = time.monotonic()
+            out = await live.practice(song=str(command.get("song", "twinkle")), attempts=int(command.get("attempts", 12)),
+                                      seed=int(command.get("seed", 1)), watch=str(command.get("watch", "some")))
+            out["run_time_s"] = round(time.monotonic() - start, 2)
+            return out
+        raise ValueError(f"Unknown command {cmd!r}. Use reset, run, status or practice.")

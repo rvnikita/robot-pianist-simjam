@@ -41,6 +41,35 @@ class RLRolloutPlayer:
         return self.ctrl[min(t, len(self.ctrl) - 1)]
 
 
+class RandomPlayer:
+    """Knows nothing: smooth random motor commands (attempt 0 of `practice`)."""
+    name = "random"
+
+    def __init__(self, sim: PianoSim, score, seed: int = 0):
+        rng = np.random.default_rng(seed)
+        lo, hi = sim.m.actuator_ctrlrange[sim.acts, 0], sim.m.actuator_ctrlrange[sim.acts, 1]
+        u, out = rng.uniform(0, 1, len(lo)), []
+        for _ in range(len(score)):
+            u = np.clip(u + rng.normal(0, 0.15, len(lo)), 0, 1)
+            out.append(lo + u * (hi - lo))
+        self.ctrl = out
+
+    def act(self, sim: PianoSim, t: int) -> np.ndarray:
+        return self.ctrl[min(t, len(self.ctrl) - 1)]
+
+
+def note_starts(score) -> dict:
+    """(step, key) -> the step that note started in (a held key is one note)."""
+    out, prev = {}, {}
+    for t, notes in enumerate(score):
+        cur = {}
+        for k, _ in notes:
+            cur[k] = prev.get(k, t)
+            out[(t, k)] = cur[k]
+        prev = cur
+    return out
+
+
 class _HandIK:
     """Damped least squares on one hand's actuator targets u, with q_hand = T @ u (tendons split)."""
 
@@ -94,16 +123,23 @@ class _HandIK:
 class ScriptedPlayer:
     name = "scripted"
 
-    def __init__(self, sim: PianoSim, score):
+    def __init__(self, sim: PianoSim, score, aim: dict | None = None):
+        """aim: optional per-note correction {(start_step, key): (dx, dy, dz) in m} added to that
+        note's fingertip target (what `practice` learns from the microphone)."""
         self.score = score
+        self.aim = aim or {}
+        self.start = note_starts(score)
         self.iks = [_HandIK(sim, h) for h in range(2)]
         self.u = [np.clip(sim.d.ctrl[ik.acts], ik.lo, ik.hi) for ik in self.iks]
         self.n_ahead = int(LOOKAHEAD_S / 0.05)
 
-    def _key_target(self, sim, key):
+    def _key_target(self, sim, key, step):
         p = sim.key_top(key)
         if not sim._black(key):
             p[0] += WHITE_X
+        a = self.aim.get((self.start.get((step, key), step), key))
+        if a is not None:
+            p = p + a
         return p
 
     def _plan(self, sim, t, hand, tips):
@@ -115,14 +151,14 @@ class ScriptedPlayer:
             if cur and t + 1 < len(notes) and not any(k == cur[0] for k, _ in notes[t + 1]):
                 cur = []  # release just before the note ends so a repeat re-strikes
             if cur:
-                tgt = self._key_target(sim, cur[0])
+                tgt = self._key_target(sim, cur[0], t)
                 tgt[2] += HOVER if np.linalg.norm(tips[f, :2] - tgt[:2]) > GATE else -PRESS
                 targets[f], weights[f] = tgt, 1.0
                 continue
-            nxt = next((ks[0] for ks in ([k for k, fg in notes[s] if fg == fid]
+            nxt = next(((ks[0], s) for s, ks in ((s, [k for k, fg in notes[s] if fg == fid])
                         for s in range(t + 1, min(len(notes), t + 1 + self.n_ahead))) if ks), None)
             if nxt is not None:
-                tgt = self._key_target(sim, nxt)
+                tgt = self._key_target(sim, nxt[0], nxt[1])
                 tgt[2] += HOVER
                 targets[f], weights[f] = tgt, 1.0
             else:
@@ -147,4 +183,4 @@ class ScriptedPlayer:
         return np.concatenate(out)
 
 
-PLAYERS = {"rl": RLRolloutPlayer, "scripted": ScriptedPlayer, "idle": IdlePlayer}
+PLAYERS = {"rl": RLRolloutPlayer, "scripted": ScriptedPlayer, "idle": IdlePlayer, "random": RandomPlayer}
