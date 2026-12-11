@@ -20,6 +20,7 @@ EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="mujoco")
 TEST = PianistTest()
 _lock = threading.Lock()
 _latest: bytes | None = None
+BUSY = threading.Event()  # set while a run or practice holds the MuJoCo thread
 _renderers: dict = {}
 CAMERA = os.environ.get("PIANO_CAMERA", "piano/closeup")
 W, H = 960, 540
@@ -116,8 +117,12 @@ def _run(realtime: bool, render_every: int) -> dict:
         if render_every and n[0] % render_every == 0:
             _publish()
 
-    res = TEST.run(realtime=realtime, on_step=on_step)
-    _publish()
+    BUSY.set()
+    try:
+        res = TEST.run(realtime=realtime, on_step=on_step)
+        _publish()
+    finally:
+        BUSY.clear()
     return res
 
 
@@ -135,8 +140,12 @@ def _practice(song: str, attempts: int, seed: int, watch: str) -> dict:
         time.sleep(1.5)  # let piano-cam show the verdict
 
     last = attempts
-    return practice(TEST, song=song, attempts=attempts, seed=seed, on_step=on_step, on_attempt=on_attempt,
-                    realtime=lambda a: watch == "all" or (watch == "some" and a in (0, 1, last)))
+    BUSY.set()
+    try:
+        return practice(TEST, song=song, attempts=attempts, seed=seed, on_step=on_step, on_attempt=on_attempt,
+                        realtime=lambda a: watch == "all" or (watch == "some" and a in (0, 1, last)))
+    finally:
+        BUSY.clear()
 
 
 async def practice(song: str = "twinkle", attempts: int = 12, seed: int = 1, watch: str = "some") -> dict:
@@ -157,7 +166,7 @@ async def frame() -> bytes:
     """Latest frame; while a run is going, the one the run published (never blocks on the run)."""
     with _lock:
         data = _latest
-    if data is not None and TEST.state == "running":
+    if data is not None and (TEST.state == "running" or BUSY.is_set()):
         return data
     await call(_publish)
     with _lock:

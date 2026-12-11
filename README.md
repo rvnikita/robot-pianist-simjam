@@ -32,7 +32,7 @@ Send these to the `simjam-test` service (its DoCommand box):
 | `{"command": "reset"}` | `{"reset": true, ...}`: hands at rest, keys up, song and player loaded |
 | `{"command": "run"}` | `{"passed": true or false, "summary": "...", "metrics": {...}}`; plays in real time (8 s) |
 | `{"command": "status"}` | The last `run` result, plus state and progress |
-| `{"command": "practice", "attempts": 12}` | Learns the song by ear, about 40 s: F1 per attempt, the first PASS attempt |
+| `{"command": "practice", "attempts": 12}` | Learns the song by ear (about 60 s; `"watch": "none"` 40 s): F1 per attempt, the first PASS attempt |
 
 `run` plays the configured song with the configured player (default: twinkle, `rl`), records
 what the piano sounded like, transcribes it and scores it (see [`src/pianist/task.py`](src/pianist/task.py)).
@@ -64,6 +64,13 @@ each attempt. With the default seed: F1 0.02 -> 0.24 -> 0.33 -> 0.42 -> 0.55 -> 
 attempt 5)** ... 0.70. Options: `song`, `attempts`, `seed`, `watch` (`some`: attempts 0, 1 and the
 last in real time; `all`; `none`).
 
+Is the climb really from the feedback? Part of it is the narrowing range, so we ran the same
+practice with the microphone ignored (every note re-aimed each time). Average F1 at attempt 5 over
+seeds 0-3: **0.61 with feedback, 0.44 without**; with feedback 2 of 4 seeds pass by attempt 5,
+without it none do. By attempt 12 both reach the line on 3 of 4 seeds and plateau near 0.6: the
+feedback makes it learn faster, and per-note aim is a small search space, which is where a learned
+policy (the `rl` player, 0.85) takes over. The default seed (1) is the best of the four.
+
 **The hands are components.** Viam has no hand API, and the MuJoCo module's arms need one motor per
 joint in a single chain; a Shadow hand is a tree of five fingers whose last two joints share one
 tendon-driven motor. So `right-hand` and `left-hand` are arm components whose 22 "joints" are the
@@ -76,7 +83,8 @@ as base64 WAV. `piano-world` streams the piano and hands to the 3D tab, keys tur
 
 - First start takes about a minute while `setup.sh` builds the venv; `ERROR ... StdErr` lines in LOGS
   at that time are its pip output.
-- `run` is refused while another run or practice is playing; `status` shows progress.
+- Commands queue: a `run` sent while another run or practice plays waits for it, then plays; `status`
+  shows progress. The hands refuse `MoveToJointPositions` while either plays.
 - piano-cam needs OpenGL: on a headless Linux box without EGL it shows "render unavailable" (the
   test still runs and scores).
 - `{"player": "rl"}` with another song is an error: the policy was trained for Twinkle only.

@@ -78,7 +78,7 @@ class PianoHand(Arm, EasyResource):
         return JointPositions(values=list(np.asarray(sim.d.actuator_length[acts]) * _units(sim, acts)))
 
     async def move_to_joint_positions(self, positions: JointPositions, *, extra=None, timeout=None, **kwargs) -> None:
-        if live.TEST.state == "running":
+        if live.TEST.state == "running" or live.BUSY.is_set():
             raise RuntimeError("a run is playing; wait for it to finish")
         sim = self._sim()
         acts = sim.hand_acts[self.hand]
@@ -110,7 +110,7 @@ class PianoHand(Arm, EasyResource):
         return None
 
     async def is_moving(self) -> bool:
-        return live.TEST.state == "running"
+        return live.TEST.state == "running" or live.BUSY.is_set()
 
     async def get_kinematics(self, *, extra=None, timeout=None, **kwargs):
         raise NotImplementedError("a Shadow hand is a tree of fingers with coupled joints, not one kinematic chain; "
