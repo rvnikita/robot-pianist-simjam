@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.installed
+build/
+dist/
+.vscode/
+.idea/
+.DS_Store
+*.mp4
+*.mov
+*.env
+.env*
+viam.json
+temp_scripts/

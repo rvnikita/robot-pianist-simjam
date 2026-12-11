@@ -1,0 +1,5 @@
+viam-sdk==0.86.0
+typing-extensions
+numpy
+mujoco==4.1.0
+Pillow

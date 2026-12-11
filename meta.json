@@ -1,0 +1,28 @@
+{
+  "$schema": "https://dl.viam.dev/module.schema.json",
+  "module_id": "hackathons:robot-pianist",
+  "visibility": "public",
+  "url": "https://github.com/rvnikita/robot-pianist-simjam",
+  "description": "Sim Jam test: two Shadow hands play a song on a MuJoCo piano; PASS needs key-press F1 >= 0.6.",
+  "markdown_link": "README.md",
+  "models": [
+    {
+      "api": "rdk:service:generic",
+      "model": "hackathons:robot-pianist:simjam-test",
+      "markdown_link": "README.md",
+      "short_description": "reset / run / status: robot hands play a song, PASS or FAIL on key-press F1."
+    },
+    {
+      "api": "rdk:component:camera",
+      "model": "hackathons:robot-pianist:piano-cam",
+      "markdown_link": "README.md",
+      "short_description": "Live view of the piano: keys green when right, red when wrong, score line."
+    }
+  ],
+  "entrypoint": "run.sh",
+  "build": {
+    "build": "./build.sh",
+    "path": "dist/archive.tar.gz",
+    "arch": ["linux/amd64", "darwin/arm64"]
+  }
+}
